@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indoor Positioning System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-icon {
+            font-size: 2em;
+            margin-right: 15px;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-connected .status-dot {
+            background: #27ae60;
+        }
+
+        .status-disconnected .status-dot {
+            background: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .quality-indicators {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+
+        .quality-indicator {
+            text-align: center;
+        }
+
+        .quality-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            position: relative;
+            background: conic-gradient(#e74c3c 0deg, #e74c3c 0deg, #f39c12 120deg, #27ae60 240deg);
+        }
+
+        .quality-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            font-size: 0.9em;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .quality-label {
+            font-size: 0.8em;
+            color: #6c757d;
+        }
+
+        #mapCanvas {
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            border: 3px solid #34495e;
+            border-radius: 15px;
+            background: #ecf0f1;
+            margin: 0 auto;
+            display: block;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .beacon-list {
+            margin-top: 15px;
+        }
+
+        .beacon-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .beacon-0 { border-left-color: #3498db; }
+        .beacon-1 { border-left-color: #27ae60; }
+        .beacon-2 { border-left-color: #f39c12; }
+
+        .beacon-info {
+            flex-grow: 1;
+        }
+
+        .beacon-id {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .beacon-details {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        .settings-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .kalman-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .slider-control {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slider-control label {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .slider-control input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .slider-value {
+            font-size: 0.8em;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .diagnostics {
+            background: #2c3e50;
+            color: white;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .log-info { background: rgba(52, 152, 219, 0.2); }
+        .log-warning { background: rgba(243, 156, 18, 0.2); }
+        .log-error { background: rgba(231, 76, 60, 0.2); }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 Indoor Positioning System</h1>
+            <p class="subtitle">Real-time BLE + IMU Sensor Fusion with Kalman Filter</p>
+        </header>
+
+        <div class="grid">
+            <!-- Connection Status Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">📡</span>
+                    <span class="card-title">Connection Status</span>
+                </div>
+                
+                <div class="connection-status">
+                    <div id="connectionStatus" class="status-indicator status-disconnected">
+                        <div class="status-dot"></div>
+                        <span>Disconnected</span>
+                    </div>
+                    <div id="updateRate">0.0 Hz</div>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="esp32Ip" value="192.168.1.100" placeholder="ESP32 IP Address">
+                    <button onclick="updateIP()">Set IP</button>
+                </div>
+
+                <div class="controls">
+                    <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+                    <button onclick="sendCommand('reset_kalman')">Reset Kalman</button>
+                    <button onclick="sendCommand('calibrate_imu')">Calibrate IMU</button>
+                </div>
+            </div>
+
+            <!-- Position Data Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">📍</span>
+                    <span class="card-title">Position Data</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">X Position</div>
+                        <div id="posX" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Y Position</div>
+                        <div id="posY" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Heading</div>
+                        <div id="heading" class="metric-value">0.0°</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Speed</div>
+                        <div id="speed" class="metric-value">0.00 m/s</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Distance</div>
+                        <div id="distance" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Last Update</div>
+                        <div id="lastUpdate" class="metric-value">Never</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quality Metrics Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">⭐</span>
+                    <span class="card-title">Quality Metrics</span>
+                </div>
+
+                <div class="quality-indicators">
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="bleQualityCircle">
+                            <div class="quality-value" id="bleQualityValue">0%</div>
+                        </div>
+                        <div class="quality-label">BLE Quality</div>
+                    </div>
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="posUncertaintyCircle">
+                            <div class="quality-value" id="posUncertaintyValue">N/A</div>
+                        </div>
+                        <div class="quality-label">Position Unc.</div>
+                    </div>
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="kalmanStatusCircle">
+                            <div class="quality-value" id="kalmanStatusValue">OFF</div>
+                        </div>
+                        <div class="quality-label">Kalman Filter</div>
+                    </div>
+                </div>
+
+                <div class="metrics-grid" style="margin-top: 20px;">
+                    <div class="metric">
+                        <div class="metric-label">IMU Status</div>
+                        <div id="imuStatus" class="metric-value">Inactive</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">BLE Status</div>
+                        <div id="bleStatus" class="metric-value">Unavailable</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Valid Beacons</div>
+                        <div id="validBeacons" class="metric-value">0/3</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Visualization Card -->
+        <div class="card full-width">
+            <div class="card-header">
+                <span class="card-icon">🗺️</span>
+                <span class="card-title">Real-time Map</span>
+            </div>
+            
+            <canvas id="mapCanvas" width="500" height="350"></canvas>
+            
+            <div class="controls">
+                <button onclick="clearTrail()">Clear Trail</button>
+                <button onclick="resetView()">Reset View</button>
+                <button onclick="toggleGrid()">Toggle Grid</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Beacon Information Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">📶</span>
+                    <span class="card-title">Beacon Information</span>
+                </div>
+
+                <div id="beaconList" class="beacon-list">
+                    <p style="text-align: center; color: #6c757d; font-style: italic;">No beacon data available</p>
+                </div>
+            </div>
+
+            <!-- System Controls Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">⚙️</span>
+                    <span class="card-title">System Controls</span>
+                </div>
+
+                <div class="settings-section">
+                    <h4>Kalman Filter Tuning</h4>
+                    <div class="kalman-controls">
+                        <div class="slider-control">
+                            <label for="qPosSlider">Process Noise - Position</label>
+                            <input type="range" id="qPosSlider" min="0.001" max="0.1" step="0.001" value="0.01">
+                            <div class="slider-value" id="qPosValue">0.010</div>
+                        </div>
+                        
+                        <div class="slider-control">
+                            <label for="qVelSlider">Process Noise - Velocity</label>
+                            <input type="range" id="qVelSlider" min="0.01" max="1.0" step="0.01" value="0.1">
+                            <div class="slider-value" id="qVelValue">0.100</div>
+                        </div>
+                        
+                        <div class="slider-control">
+                            <label for="rBleSlider">Measurement Noise - BLE</label>
+                            <input type="range" id="rBleSlider" min="0.1" max="5.0" step="0.1" value="1.0">
+                            <div class="slider-value" id="rBleValue">1.0</div>
+                        </div>
+                        
+                        <div class="slider-control">
+                            <label for="rImuSlider">Measurement Noise - IMU</label>
+                            <input type="range" id="rImuSlider" min="0.01" max="1.0" step="0.01" value="0.1">
+                            <div class="slider-value" id="rImuValue">0.100</div>
+                        </div>
+                    </div>
+                    
+                    <div class="controls" style="margin-top: 15px;">
+                        <button onclick="applyKalmanParameters()">Apply Parameters</button>
+                        <button onclick="resetKalmanParameters()">Reset to Default</button>
+                        <button onclick="sendCommand('get_diagnostics')">Get Diagnostics</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diagnostics Card -->
+        <div class="card full-width">
+            <div class="card-header">
+                <span class="card-icon">🔧</span>
+                <span class="card-title">System Diagnostics</span>
+            </div>
+            
+            <div id="diagnosticsLog" class="diagnostics">
+                <div class="log-entry log-info">System initialized - Ready to connect</div>
+            </div>
+            
+            <div class="controls">
+                <button onclick="clearDiagnostics()">Clear Log</button>
+                <button onclick="exportData()">Export Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let websocket = null;
+        let esp32Ip = '192.168.1.100';
+        let isConnected = false;
+        let positionHistory = [];
+        let beaconData = [];
+        let currentPosition = { x: 0, y: 0, heading: 0, speed: 0, distance: 0 };
+        let qualityMetrics = { bleQuality: 0, posUncertainty: 0, kalmanActive: false };
+        let sensorStatus = { imu: false, ble: false, beacons: 0 };
+        let updateCount = 0;
+        let lastUpdateTime = Date.now();
+        let showGrid = true;
+
+        // Canvas and drawing variables
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const scale = 75; // pixels per meter
+        const beaconPositions = [
+            { x: 0, y: 0, color: '#3498db', name: 'Beacon 1' },
+            { x: 5, y: 0, color: '#27ae60', name: 'Beacon 2' },
+            { x: 2.5, y: 4, color: '#f39c12', name: 'Beacon 3' }
+        ];
+
+        // Initialize sliders
+        function initializeSliders() {
+            const sliders = ['qPos', 'qVel', 'rBle', 'rImu'];
+            sliders.forEach(slider => {
+                const sliderEl = document.getElementById(slider + 'Slider');
+                const valueEl = document.getElementById(slider + 'Value');
+                
+                sliderEl.addEventListener('input', function() {
+                    valueEl.textContent = parseFloat(this.value).toFixed(3);
+                });
+            });
+        }
+
+        // WebSocket connection management
+        function toggleConnection() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        function connect() {
+            try {
+                websocket = new WebSocket(`ws://${esp32Ip}:81`);
+                
+                websocket.onopen = function(event) {
+                    isConnected = true;
+                    updateConnectionStatus('Connected', 'connected');
+                    document.getElementById('connectBtn').textContent = 'Disconnect';
+                    logMessage('Connected to ESP32', 'info');
+                };
+
+                websocket.onmessage = function(event) {
+                    handleMessage(event.data);
+                };
+
+                websocket.onclose = function(event) {
+                    isConnected = false;
+                    updateConnectionStatus('Disconnected', 'disconnected');
+                    document.getElementById('connectBtn').textContent = 'Connect';
+                    logMessage('Disconnected from ESP32', 'warning');
+                };
+
+                websocket.onerror = function(error) {
+                    logMessage('WebSocket Error: ' + error, 'error');
+                };
+
+            } catch (error) {
+                logMessage('Connection failed: ' + error.message, 'error');
+            }
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+            }
+        }
+
+        function handleMessage(message) {
+            try {
+                const data = JSON.parse(message);
+                updatePositionData(data);
+                updateQualityMetrics(data);
+                updateSensorStatus(data);
+                updateBeaconData(data);
+                updateMap();
+                
+                updateCount++;
+                calculateUpdateRate();
+                
+            } catch (error) {
+                logMessage('Failed to parse message: ' + error.message, 'error');
+            }
+        }
+
+        function updatePositionData(data) {
+            currentPosition = {
+                x: data.x || 0,
+                y: data.y || 0,
+                heading: data.heading || 0,
+                speed: Math.sqrt((data.velocity_x || 0) ** 2 + (data.velocity_y || 0) ** 2),
+                distance: Math.sqrt((data.x || 0) ** 2 + (data.y || 0) ** 2)
+            };
+
+            // Update position history for trail
+            positionHistory.push({ x: currentPosition.x, y: currentPosition.y });
+            if (positionHistory.length > 50) {
+                positionHistory.shift();
+            }
+
+            // Update UI
+            document.getElementById('posX').textContent = currentPosition.x.toFixed(2) + ' m';
+            document.getElementById('posY').textContent = currentPosition.y.toFixed(2) + ' m';
+            document.getElementById('heading').textContent = currentPosition.heading.toFixed(1) + '°';
+            document.getElementById('speed').textContent = currentPosition.speed.toFixed(2) + ' m/s';
+            document.getElementById('distance').textContent = currentPosition.distance.toFixed(2) + ' m';
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateQualityMetrics(data) {
+            qualityMetrics = {
+                bleQuality: data.ble_confidence || 0,
+                posUncertainty: data.position_uncertainty || 0,
+                kalmanActive: data.kalman?.initialized || false
+            };
+
+            // Update BLE Quality
+            const bleQuality = Math.round(qualityMetrics.bleQuality * 100);
+            document.getElementById('bleQualityValue').textContent = bleQuality + '%';
+            updateQualityCircle('bleQualityCircle', qualityMetrics.bleQuality);
+
+            // Update Position Uncertainty
+            const uncertainty = qualityMetrics.posUncertainty.toFixed(2) + 'm';
+            document.getElementById('posUncertaintyValue').textContent = uncertainty;
+            const uncertaintyQuality = Math.max(0, 1 - qualityMetrics.posUncertainty / 3);
+            updateQualityCircle('posUncertaintyCircle', uncertaintyQuality);
+
+            // Update Kalman Status
+            document.getElementById('kalmanStatusValue').textContent = qualityMetrics.kalmanActive ? 'ON' : 'OFF';
+            updateQualityCircle('kalmanStatusCircle', qualityMetrics.kalmanActive ? 1 : 0);
+        }
+
+        function updateSensorStatus(data) {
+            sensorStatus = {
+                imu: data.sensors?.imu_active || false,
+                ble: data.ble_available || false,
+                beacons: data.sensors?.valid_beacons || 0
+            };
+
+            document.getElementById('imuStatus').textContent = sensorStatus.imu ? 'Active' : 'Inactive';
+            document.getElementById('bleStatus').textContent = sensorStatus.ble ? 'Available' : 'Unavailable';
+            document.getElementById('validBeacons').textContent = sensorStatus.beacons + '/3';
+        }
+
+        function updateBeaconData(data) {
+            if (data.beacons) {
+                beaconData = data.beacons;
+                updateBeaconList();
+            }
+        }
+
+        function updateBeaconList() {
+            const beaconList = document.getElementById('beaconList');
+            
+            if (beaconData.length === 0) {
+                beaconList.innerHTML = '<p style="text-align: center; color: #6c757d; font-style: italic;">No beacon data available</p>';
+                return;
+            }
+
+            beaconList.innerHTML = beaconData.map(beacon => `
+                <div class="beacon-item beacon-${beacon.id}">
+                    <div class="beacon-info">
+                        <div class="beacon-id">Beacon ${beacon.id} (${beaconPositions[beacon.id]?.name || 'Unknown'})</div>
+                        <div class="beacon-details">
+                            RSSI: ${beacon.rssi} dBm | Distance: ${beacon.distance.toFixed(2)} m | 
+                            Position: (${beacon.x}, ${beacon.y})
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateQualityCircle(circleId, value) {
+            const circle = document.getElementById(circleId);
+            const percentage = Math.round(value * 100);
+            const degrees = percentage * 3.6;
+            
+            let color;
+            if (percentage >= 80) color = '#27ae60';
+            else if (percentage >= 50) color = '#f39c12';
+            else color = '#e74c3c';
+
+            circle.style.background = `conic-gradient(${color} 0deg, ${color} ${degrees}deg, #ecf0f1 ${degrees}deg, #ecf0f1 360deg)`;
+        }
+
+        function updateConnectionStatus(status, type) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.className = `status-indicator status-${type}`;
+            statusEl.querySelector('span').textContent = status;
+        }
+
+        function calculateUpdateRate() {
+            const now = Date.now();
+            const timeDiff = (now - lastUpdateTime) / 1000;
+            if (timeDiff >= 1) {
+                const rate = updateCount / timeDiff;
+                document.getElementById('updateRate').textContent = rate.toFixed(1) + ' Hz';
+                updateCount = 0;
+                lastUpdateTime = now;
+            }
+        }
+
+        // Map drawing functions
+        function updateMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawGrid();
+            drawBeacons();
+            drawPositionTrail();
+            drawCurrentPosition();
+            drawUncertaintyCircle();
+        }
+
+        function drawGrid() {
+            if (!showGrid) return;
+            
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let x = scale; x < canvas.width; x += scale) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let y = scale; y < canvas.height; y += scale) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Coordinate labels
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Arial';
+            ctx.fillText('0,0', 5, canvas.height - 5);
+            ctx.fillText('5,0', 5 * scale - 10, canvas.height - 5);
+            ctx.fillText('0,4', 5, canvas.height - 4 * scale + 15);
+        }
+
+        function drawBeacons() {
+            beaconPositions.forEach((beacon, index) => {
+                const x = beacon.x * scale + 20;
+                const y = canvas.height - beacon.y * scale - 20;
+                
+                // Draw beacon circle
+                ctx.fillStyle = beacon.color;
+                ctx.beginPath();
+                ctx.arc(x, y, 8, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Draw beacon range if data available
+                const beaconInfo = beaconData.find(b => b.id === index);
+                if (beaconInfo) {
+                    ctx.strokeStyle = beacon.color;
+                    ctx.globalAlpha = 0.3;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, beaconInfo.distance * scale, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                // Draw beacon label
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`B${index}`, x, y - 15);
+            });
+        }
+
+        function drawPositionTrail() {
+            if (positionHistory.length < 2) return;
+            
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.6;
+            
+            ctx.beginPath();
+            for (let i = 0; i < positionHistory.length; i++) {
+                const pos = positionHistory[i];
+                const x = pos.x * scale + 20;
+                const y = canvas.height - pos.y * scale - 20;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        function drawCurrentPosition() {
+            const x = currentPosition.x * scale + 20;
+            const y = canvas.height - currentPosition.y * scale - 20;
+            
+            // Draw position circle
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Draw heading arrow
+            if (currentPosition.heading !== 0) {
+                const headingRad = (currentPosition.heading - 90) * Math.PI / 180; // Adjust for canvas coordinate system
+                const arrowLength = 20;
+                const endX = x + Math.cos(headingRad) * arrowLength;
+                const endY = y + Math.sin(headingRad) * arrowLength;
+                
+                ctx.strokeStyle = '#c0392b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+                
+                // Arrow head
+                const arrowSize = 8;
+                const arrowAngle = Math.PI / 6;
+                
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - arrowSize * Math.cos(headingRad - arrowAngle),
+                    endY - arrowSize * Math.sin(headingRad - arrowAngle)
+                );
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - arrowSize * Math.cos(headingRad + arrowAngle),
+                    endY - arrowSize * Math.sin(headingRad + arrowAngle)
+                );
+                ctx.stroke();
+            }
+            
+            // Draw position coordinates
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`(${currentPosition.x.toFixed(1)}, ${currentPosition.y.toFixed(1)})`, x + 10, y - 10);
+        }
+
+        function drawUncertaintyCircle() {
+            if (qualityMetrics.posUncertainty <= 0) return;
+            
+            const x = currentPosition.x * scale + 20;
+            const y = canvas.height - currentPosition.y * scale - 20;
+            const radius = qualityMetrics.posUncertainty * scale;
+            
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.4;
+            ctx.setLineDash([5, 5]);
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.stroke();
+            
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+        }
+
+        // Control functions
+        function updateIP() {
+            esp32Ip = document.getElementById('esp32Ip').value;
+            logMessage(`IP address updated to: ${esp32Ip}`, 'info');
+        }
+
+        function sendCommand(command) {
+            if (!isConnected || !websocket) {
+                logMessage('Cannot send command: Not connected', 'warning');
+                return;
+            }
+            
+            websocket.send(command);
+            logMessage(`Command sent: ${command}`, 'info');
+        }
+
+        function applyKalmanParameters() {
+            const qPos = document.getElementById('qPosSlider').value;
+            const qVel = document.getElementById('qVelSlider').value;
+            const rBle = document.getElementById('rBleSlider').value;
+            const rImu = document.getElementById('rImuSlider').value;
+            
+            const command = `tune_kalman:Q_pos:${qPos},Q_vel:${qVel},R_ble:${rBle},R_imu:${rImu}`;
+            sendCommand(command);
+            
+            logMessage('Kalman filter parameters updated', 'info');
+        }
+
+        function resetKalmanParameters() {
+            document.getElementById('qPosSlider').value = 0.01;
+            document.getElementById('qVelSlider').value = 0.1;
+            document.getElementById('rBleSlider').value = 1.0;
+            document.getElementById('rImuSlider').value = 0.1;
+            
+            // Update display values
+            document.getElementById('qPosValue').textContent = '0.010';
+            document.getElementById('qVelValue').textContent = '0.100';
+            document.getElementById('rBleValue').textContent = '1.000';
+            document.getElementById('rImuValue').textContent = '0.100';
+            
+            logMessage('Kalman parameters reset to defaults', 'info');
+        }
+
+        function clearTrail() {
+            positionHistory = [];
+            updateMap();
+            logMessage('Position trail cleared', 'info');
+        }
+
+        function resetView() {
+            currentPosition = { x: 0, y: 0, heading: 0, speed: 0, distance: 0 };
+            positionHistory = [];
+            updateMap();
+            logMessage('View reset to origin', 'info');
+        }
+
+        function toggleGrid() {
+            showGrid = !showGrid;
+            updateMap();
+            logMessage(`Grid ${showGrid ? 'enabled' : 'disabled'}`, 'info');
+        }
+
+        function clearDiagnostics() {
+            document.getElementById('diagnosticsLog').innerHTML = '';
+            logMessage('Diagnostics log cleared', 'info');
+        }
+
+        function exportData() {
+            const data = {
+                timestamp: new Date().toISOString(),
+                currentPosition: currentPosition,
+                positionHistory: positionHistory,
+                beaconData: beaconData,
+                qualityMetrics: qualityMetrics,
+                sensorStatus: sensorStatus,
+                esp32Ip: esp32Ip
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `indoor_positioning_data_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            logMessage('Data exported successfully', 'info');
+        }
+
+        function logMessage(message, type = 'info') {
+            const log = document.getElementById('diagnosticsLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+            
+            // Keep only last 100 entries
+            const entries = log.querySelectorAll('.log-entry');
+            if (entries.length > 100) {
+                entries[0].remove();
+            }
+        }
+
+        // Auto-reconnect functionality
+        function startAutoReconnect() {
+            setInterval(() => {
+                if (!isConnected) {
+                    logMessage('Attempting to reconnect...', 'warning');
+                    connect();
+                }
+            }, 5000);
+        }
+
+        // Performance monitoring
+        function startPerformanceMonitoring() {
+            setInterval(() => {
+                if (isConnected) {
+                    const memoryInfo = performance.memory;
+                    if (memoryInfo) {
+                        const usedMemory = (memoryInfo.usedJSHeapSize / 1024 / 1024).toFixed(2);
+                        if (usedMemory > 50) { // Alert if memory usage > 50MB
+                            logMessage(`High memory usage: ${usedMemory} MB`, 'warning');
+                        }
+                    }
+                }
+            }, 30000);
+        }
+
+        // Keyboard shortcuts
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey) {
+                    switch(e.key) {
+                        case 'c':
+                            e.preventDefault();
+                            toggleConnection();
+                            break;
+                        case 'r':
+                            e.preventDefault();
+                            sendCommand('reset_kalman');
+                            break;
+                        case 'd':
+                            e.preventDefault();
+                            clearTrail();
+                            break;
+                        case 'g':
+                            e.preventDefault();
+                            toggleGrid();
+                            break;
+                    }
+                }
+            });
+        }
+
+        // Touch support for mobile
+        function setupTouchSupport() {
+            let touchStartX, touchStartY;
+            
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                touchStartX = touch.clientX - rect.left;
+                touchStartY = touch.clientY - rect.top;
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+            });
+            
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                // Double tap to reset view
+                if (e.changedTouches.length === 1) {
+                    setTimeout(() => {
+                        resetView();
+                    }, 200);
+                }
+            });
+        }
+
+        // Fullscreen API support
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                canvas.requestFullscreen().catch(err => {
+                    logMessage(`Error attempting to enable fullscreen: ${err.message}`, 'error');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Initialize application
+        function initializeApp() {
+            logMessage('Indoor Positioning System Web App initialized', 'info');
+            
+            // Initialize sliders
+            initializeSliders();
+            
+            // Set up auto-reconnect
+            startAutoReconnect();
+            
+            // Start performance monitoring
+            startPerformanceMonitoring();
+            
+            // Setup keyboard shortcuts
+            setupKeyboardShortcuts();
+            
+            // Setup touch support
+            setupTouchSupport();
+            
+            // Initial map draw
+            updateMap();
+            
+            // Show help message
+            setTimeout(() => {
+                logMessage('Keyboard shortcuts: Ctrl+C (Connect), Ctrl+R (Reset Kalman), Ctrl+D (Clear Trail), Ctrl+G (Toggle Grid)', 'info');
+                logMessage('Ready to connect to ESP32. Enter IP address and click Connect.', 'info');
+            }, 1000);
+        }
+
+        // Service Worker for PWA functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        logMessage('Service Worker registered successfully', 'info');
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+
+        // Wake Lock API to keep screen on
+        let wakeLock = null;
+        
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    logMessage('Screen wake lock activated', 'info');
+                    
+                    wakeLock.addEventListener('release', () => {
+                        logMessage('Screen wake lock released', 'info');
+                    });
+                }
+            } catch (err) {
+                logMessage(`Wake lock error: ${err.message}`, 'warning');
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initializeApp);
+        
+        // Handle page visibility changes
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isConnected) {
+                logMessage('Page visible - resuming updates', 'info');
+            } else if (document.visibilityState === 'hidden') {
+                logMessage('Page hidden - connection maintained', 'info');
+            }
+        });
+
+        // Handle online/offline events
+        window.addEventListener('online', () => {
+            logMessage('Network connection restored', 'info');
+            if (!isConnected) {
+                setTimeout(connect, 1000);
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            logMessage('Network connection lost', 'warning');
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (websocket) {
+                websocket.close();
+            }
+            if (wakeLock) {
+                wakeLock.release();
+            }
+        });
+    </script>
+</body>
+</html>
